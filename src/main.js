@@ -156,6 +156,8 @@ function miniBounds() {
 }
 
 function taskbarIsDark() {
+  // Önce Windows kayıt defterindeki görev çubuğu teması (SystemUsesLightTheme)
+  if (trayWatch && trayWatch.light !== null) return !trayWatch.light;
   const v = nativeTheme.shouldUseDarkColorsForSystemIntegration;
   return typeof v === 'boolean' ? v : nativeTheme.shouldUseDarkColors;
 }
@@ -320,7 +322,7 @@ if (!app.requestSingleInstanceLock()) {
     }, 1500);
     setInterval(sendMini, 5000);
     const relayout = () => { if (mini && !mini.isDestroyed()) mini.setBounds(miniBounds()); };
-    trayWatch = new TrayWatch(relayout);
+    trayWatch = new TrayWatch(() => { relayout(); sendMini(); });
     trayWatch.start();
     screen.on('display-metrics-changed', relayout);
     screen.on('display-added', relayout);

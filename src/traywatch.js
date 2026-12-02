@@ -30,7 +30,10 @@ while ($true) {
       $line = "$($a.L) $($a.T) $($a.R) $($a.B) $($b.L) $($b.T) $($b.R) $($b.B)"
     }
   }
-  [Console]::Out.WriteLine($line); [Console]::Out.Flush()
+  # Görev çubuğu teması: 1 = açık, 0 = koyu (yoksa -1)
+  $light = -1
+  try { $light = [int](Get-ItemPropertyValue -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize" -Name SystemUsesLightTheme -ErrorAction Stop) } catch {}
+  [Console]::Out.WriteLine("$line|$light"); [Console]::Out.Flush()
   Start-Sleep -Seconds 3
 }
 `;
@@ -41,6 +44,7 @@ class TrayWatch {
     this.proc = null;
     this.last = '';
     this.value = null;
+    this.light = null; // görev çubuğu açık temada mı (bilinmiyorsa null)
     this.restarts = 0;
   }
 
@@ -67,7 +71,9 @@ class TrayWatch {
   line(l) {
     if (l === this.last) return;
     this.last = l;
-    const n = l.split(/\s+/).map(Number);
+    const [rect, theme] = l.split('|');
+    this.light = theme === '1' ? true : theme === '0' ? false : null;
+    const n = String(rect).trim().split(/\s+/).map(Number);
     let v = null;
     if (n.length === 8 && n.every(Number.isFinite)) {
       const toDip = (L, T, R, B) => {
